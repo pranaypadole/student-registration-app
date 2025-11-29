@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Student Registration App</title>
+  <style>
+    :root{
+      --card-width: 640px;
+      --input-height: 52px;    /* height for the two rows */
+      --input-radius: 8px;
+      --gap: 14px;
+      --primary: #007bff;
+      --danger: #d9534f;
+      --muted: #6b7280;
+    }
+
+    *{box-sizing: border-box}
+
+    body{
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background:#f3f4f6;
+      margin:0;
+      padding:32px 16px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      min-height:100vh;
+    }
+
+    .container{
+      width:100%;
+      max-width:var(--card-width);
+      background:#fff;
+      padding:28px;
+      border-radius:12px;
+      box-shadow:0 6px 20px rgba(15,23,42,0.08);
+    }
+
+    h2{
+      text-align:center;
+      margin:0 0 18px;
+      font-size:26px;
+      color:#111827;
+    }
+
+    .form-row{
+      display:flex;
+      gap:var(--gap);
+      margin-bottom:var(--gap);
+    }
+
+    /* Make the two top rows equal height and visually balanced */
+    .form-row .field{
+      flex:1;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    select{
+      width:100%;
+      height:var(--input-height);
+      padding:12px 14px;
+      border-radius:var(--input-radius);
+      border:1px solid #d1d5db;
+      font-size:15px;
+      outline:none;
+      transition:box-shadow .12s, border-color .12s;
+      background:#fff;
+    }
+
+    input::placeholder{ color:#9ca3af; }
+
+    input:focus,
+    select:focus{
+      border-color:var(--primary);
+      box-shadow:0 4px 14px rgba(0,123,255,0.08);
+    }
+
+    .controls{
+      display:flex;
+      gap:12px;
+      margin-top:6px;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      padding:12px 14px;
+      border-radius:8px;
+      border:0;
+      cursor:pointer;
+      font-weight:600;
+      font-size:15px;
+    }
+
+    .btn-primary{
+      background:var(--primary);
+      color:#fff;
+      flex:1;
+    }
+
+    .btn-secondary{
+      background:#f3f4f6;
+      color:#111827;
+      border:1px solid #e5e7eb;
+      flex:0 0 140px;
+    }
+
+    .btn-danger{
+      background:var(--danger);
+      color:#fff;
+      padding:10px 12px;
+      border-radius:6px;
+      border:0;
+      cursor:pointer;
+    }
+
+    table{
+      width:100%;
+      margin-top:20px;
+      border-collapse:collapse;
+      font-size:14px;
+    }
+
+    th, td{
+      padding:10px 12px;
+      border:1px solid #e6e7ea;
+      text-align:left;
+    }
+
+    th{
+      background:#f8fafc;
+      color:#111827;
+      font-weight:700;
+    }
+
+    td.actions{
+      text-align:center;
+      width:170px;
+    }
+
+    .small{
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    /* responsive: stack on small screens */
+    @media (max-width:640px){
+      .form-row{flex-direction:column}
+      .controls{flex-direction:column}
+      .btn-secondary{flex:1}
+      td.actions{width:auto}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Student Registration App</h2>
+
+    <!-- Two top fields shown in the image (Name + Email) -->
+    <div class="form-row">
+      <div class="field">
+        <input id="name" type="text" placeholder="Enter Name" />
+      </div>
+
+      <div class="field">
+        <input id="email" type="email" placeholder="Enter Email" />
+      </div>
+    </div>
+
+    <!-- course row -->
+    <div style="margin-bottom:var(--gap);">
+      <select id="course">
+        <option value="">Select Course</option>
+        <option value="Full Stack Development">Full Stack Development</option>
+        <option value="Data Science">Data Science</option>
+        <option value="AI & ML">AI & ML</option>
+        <option value="Cloud Computing">Cloud Computing</option>
+      </select>
+    </div>
+
+    <!-- Primary action; button text toggles between Register and Update -->
+    <div class="controls">
+      <button id="primaryBtn" class="btn btn-primary" onclick="primaryAction()">Register Student</button>
+      <button id="cancelBtn" class="btn btn-secondary" onclick="cancelEdit()" style="display:none">Cancel</button>
+    </div>
+
+    <table id="studentTable" aria-label="Registered students">
+      <thead>
+        <tr>
+          <th style="width:28%;">Name</th>
+          <th style="width:32%;">Email</th>
+          <th style="width:24%;">Course</th>
+          <th style="width:16%;">Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="small" style="margin-top:10px">Tip: click <strong>Edit</strong> to change an entry, then press <strong>Update</strong> or <strong>Cancel</strong>.</p>
+  </div>
+
+  <script>
+    let students = [];
+    let isEditing = false;
+    let editIndex = -1;
+
+    function primaryAction(){
+      if(isEditing) updateStudent();
+      else registerStudent();
+    }
+
+    function registerStudent(){
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const course = document.getElementById('course').value;
+
+      if(!name || !email || !course){
+        alert('Please fill all fields!');
+        return;
+      }
+
+      students.push({ name, email, course });
+      clearForm();
+      displayStudents();
+    }
+
+    function editStudent(index){
+      const s = students[index];
+      document.getElementById('name').value = s.name;
+      document.getElementById('email').value = s.email;
+      document.getElementById('course').value = s.course;
+
+      isEditing = true;
+      editIndex = index;
+
+      document.getElementById('primaryBtn').textContent = 'Update Student';
+      document.getElementById('cancelBtn').style.display = 'inline-flex';
+      // focus name for quick edit
+      document.getElementById('name').focus();
+    }
+
+    function updateStudent(){
+      if(editIndex < 0 || editIndex >= students.length) return;
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const course = document.getElementById('course').value;
+
+      if(!name || !email || !course){
+        alert('Please fill all fields!');
+        return;
+      }
+
+      students[editIndex] = { name, email, course };
+      clearForm();
+      isEditing = false;
+      editIndex = -1;
+      document.getElementById('primaryBtn').textContent = 'Register Student';
+      document.getElementById('cancelBtn').style.display = 'none';
+      displayStudents();
+    }
+
+    function cancelEdit(){
+      clearForm();
+      isEditing = false;
+      editIndex = -1;
+      document.getElementById('primaryBtn').textContent = 'Register Student';
+      document.getElementById('cancelBtn').style.display = 'none';
+    }
+
+    function deleteStudent(index){
+      if(!confirm('Delete this student?')) return;
+      students.splice(index,1);
+      // if we deleted the currently editing item, cancel edit
+      if(isEditing && editIndex === index) cancelEdit();
+      displayStudents();
+    }
+
+    function clearForm(){
+      document.getElementById('name').value = '';
+      document.getElementById('email').value = '';
+      document.getElementById('course').value = '';
+    }
+
+    function displayStudents(){
+      const tbody = document.querySelector('#studentTable tbody');
+      tbody.innerHTML = '';
+
+      if(students.length === 0){
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:18px;color:${getComputedStyle(document.documentElement).getPropertyValue('--muted') || '#6b7280'}">No students registered yet</td></tr>`;
+        return;
+      }
+
+      students.forEach((s, idx) => {
+        const tr = document.createElement('tr');
+
+        const tdName = document.createElement('td'); tdName.textContent = s.name;
+        const tdEmail = document.createElement('td'); tdEmail.textContent = s.email;
+        const tdCourse = document.createElement('td'); tdCourse.textContent = s.course;
+
+        const tdActions = document.createElement('td'); tdActions.className = 'actions';
+        // Edit button
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-secondary';
+        editBtn.style.marginRight = '8px';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => editStudent(idx);
+
+        // Delete button
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-danger';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = () => deleteStudent(idx);
+
+        tdActions.appendChild(editBtn);
+        tdActions.appendChild(delBtn);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdEmail);
+        tr.appendChild(tdCourse);
+        tr.appendChild(tdActions);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // initial render
+    displayStudents();
+  </script>
+</body>
+</html>
